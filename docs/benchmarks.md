@@ -105,19 +105,21 @@ botocore's parser, which reads the whole XML document into dictionaries:
 
 | Runtime | Scanner | botocore |
 |---|---|---|
-| CPython 3.15 | 0.60 ms | 50.8 ms |
+| CPython 3.15 | 0.50 ms | 47.9 ms |
 
 ## Where the time goes
 
-On one core, s3-fast-exporter spends 1.6 ms of CPU on each page of 1000 objects:
+On one core, s3-fast-exporter spends 1.06 ms of CPU on each page of 1000 objects:
 
 | Step | CPU per page |
 |---|---|
-| Reading the page | 0.85 ms |
-| Signing the request, by botocore | 0.37 ms |
-| Sending it and receiving the answer, by aiohttp on uvloop | 0.35 ms |
-| Statistics | 0.05 ms |
+| Reading the page | 0.56 ms |
+| Signing the request, by botocore | 0.14 ms |
+| Sending it and receiving the answer, by aiohttp on uvloop | 0.26 ms |
+| Statistics | 0.10 ms |
 
-With S3 answering in 60 ms, about 40 requests at once keep one core busy: a larger listing takes
-as long as its CPU time, 1.6 seconds per million objects. Measured inside the exporter's image,
-timing each step of a probe of 1 million objects.
+With S3 answering in 60 ms, about 55 requests at once keep one core busy: a larger listing takes
+as long as its CPU time, 1.1 seconds per million objects. Measured inside the exporter's image,
+over five probes of 1 million objects: reading, signing and the statistics are timed as they run;
+sending and receiving, with the little that splitting into ranges adds, is the rest of the
+process's CPU time.
