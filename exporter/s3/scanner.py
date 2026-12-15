@@ -138,8 +138,8 @@ def _scan_contents(body: bytes) -> tuple[list[int], list[bytes]]:
     """The size and the date of each object, in the order of the listing."""
     sizes = list(map(int, SIZE.findall(body)))
     last_modified = LAST_MODIFIED.findall(body)
-    objects = body.count(b"<Contents>")
-    if not len(sizes) == len(last_modified) == objects == body.count(b"</Contents>"):
+    # The caller checks the count against <KeyCount>; closing tags catch an object cut short.
+    if not len(sizes) == len(last_modified) == body.count(b"</Contents>"):
         raise ValueError
     return sizes, last_modified
 
@@ -176,10 +176,11 @@ def _scan_common_prefixes(body: bytes) -> list[bytes]:
 
 
 def _next_token(body: bytes) -> str | None:
-    if body.find(b"<IsTruncated>false</IsTruncated>") >= 0:
+    truncated = _element(body, b"IsTruncated")
+    if truncated == b"false":
         return None
-    if body.find(b"<IsTruncated>true</IsTruncated>") < 0:
-        raise ProtocolError("missing <IsTruncated>")
+    if truncated != b"true":
+        raise ProtocolError("<IsTruncated> must be true or false")
     token = _element(body, b"NextContinuationToken")
     if not token:
         raise ProtocolError("a truncated listing must carry a <NextContinuationToken>")

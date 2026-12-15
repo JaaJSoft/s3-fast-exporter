@@ -17,8 +17,9 @@ import aiohttp
 
 from exporter.failures import WorkerLostError
 from exporter.s3.lister import Lister, RetryPolicy
+from exporter.s3.presigner import REMEMBERED_BUCKETS
 from exporter.s3.proxies import Proxies
-from exporter.s3.regions import REMEMBERED_BUCKETS, Regions
+from exporter.s3.regions import Regions
 from exporter.s3.throttle import Throttle
 from exporter.scan import Listing, RangeLister, Scan, scan_range
 
