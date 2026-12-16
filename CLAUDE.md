@@ -55,8 +55,8 @@ The image must stay a drop-in replacement: same flags and variables as the `upst
 
 ## Tests
 
-- The scanner is checked against botocore's parser on generated listings (hypothesis), and
-  presigned URLs must reach the server byte for byte.
+- The scanner is checked against botocore's parser on generated listings (hypothesis). Presigned
+  URLs must be the ones botocore's client gives, and reach the server byte for byte.
 - A partitioned listing must give the same result as a sequential one for any partition
   boundaries (hypothesis).
 - Integration tests use moto in server mode.

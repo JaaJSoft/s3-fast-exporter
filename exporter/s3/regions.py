@@ -2,10 +2,7 @@ import asyncio
 from collections import OrderedDict
 from collections.abc import Callable
 
-from exporter.s3.presigner import Presigner
-
-# Probes name any bucket: what is kept per bucket is kept for the buckets probed last.
-REMEMBERED_BUCKETS = 4096
+from exporter.s3.presigner import REMEMBERED_BUCKETS, Presigner
 
 
 class Regions:

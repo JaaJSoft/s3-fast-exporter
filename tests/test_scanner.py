@@ -201,6 +201,7 @@ def test_an_empty_listing_has_nothing() -> None:
         pytest.param(
             EMPTY.replace(b"<IsTruncated>false</IsTruncated>", b""), "<IsTruncated>", id="no-flag"
         ),
+        pytest.param(EMPTY.replace(b">false<", b">False<"), "<IsTruncated>", id="bad-flag"),
         pytest.param(
             EMPTY.replace(b"<KeyCount>0</KeyCount>", b""), "malformed listing", id="no-key-count"
         ),
