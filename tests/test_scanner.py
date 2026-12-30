@@ -208,6 +208,26 @@ def test_an_empty_listing_has_nothing() -> None:
         pytest.param(ONE.replace(b"<KeyCount>1", b"<KeyCount>2"), "<KeyCount>", id="bad-key-count"),
         pytest.param(ONE.replace(b"<Size>3", b"<Size>three"), "malformed listing", id="bad-size"),
         pytest.param(ONE.replace(b":00.000Z", b":00Z"), "<LastModified>", id="short-date"),
+        pytest.param(
+            ONE.replace(b"2026-11-16T10:00:00.000Z", b"2026-13-40T99:99:99.000Z"),
+            "<LastModified>",
+            id="impossible-date",
+        ),
+        pytest.param(
+            ONE.replace(b"2026-11-16T10:00:00.000Z", b"2026-02-30T10:00:00.000Z"),
+            "<LastModified>",
+            id="february-30th",
+        ),
+        pytest.param(
+            ONE.replace(b"2026-11-16T10:00:00.000Z", b"0000-01-01T00:00:00.000Z"),
+            "<LastModified>",
+            id="year-zero",
+        ),
+        pytest.param(
+            ONE.replace(b"2026-11-16T10:00:00.000Z", b"abcd-ef-ghTij:kl:mn.opqZ"),
+            "<LastModified>",
+            id="not-a-date",
+        ),
         pytest.param(ONE.replace(b"</Contents>", b""), "malformed listing", id="unterminated"),
         pytest.param(
             ONE.replace(b"<StorageClass>GLACIER</StorageClass>", b""),

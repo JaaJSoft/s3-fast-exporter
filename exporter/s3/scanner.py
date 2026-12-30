@@ -8,6 +8,7 @@ import html
 import re
 from bisect import bisect_right
 from dataclasses import dataclass, field
+from datetime import date
 from urllib.parse import unquote_plus
 from xml.sax.saxutils import unescape
 
@@ -15,6 +16,10 @@ LAST_MODIFIED_WIDTH = len(b"2009-10-12T17:50:30.000Z")
 # Each appears once in each <Contents>, and nowhere else in a listing.
 SIZE = re.compile(rb"<Size>([0-9]+)</Size>")
 LAST_MODIFIED = re.compile(rb"<LastModified>([^<]*)</LastModified>")
+# The shape of one timestamp, for the oldest and newest of a page (see scan_list_page).
+TIMESTAMP = re.compile(
+    rb"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})\.[0-9]{3}Z"
+)
 STORAGE_CLASS = re.compile(rb"<StorageClass>([^<]*)</StorageClass>")
 MAX_CODE_POINT = 0x10FFFF
 FIRST_SURROGATE, AFTER_SURROGATES = 0xD800, 0xE000
@@ -120,6 +125,22 @@ def scan_list_page(body: bytes) -> ListPage:
         min(map(len, last_modified)) == LAST_MODIFIED_WIDTH == max(map(len, last_modified))
     ):
         raise ProtocolError("unexpected <LastModified> format")
+    if last_modified:
+        # Width alone lets "2026-13-40T99:99:99.000Z" through, to crash the epoch conversion
+        # at exposition time instead of failing the listing. Only the page's oldest and
+        # newest dates can reach that conversion, so only those need a calendar check:
+        # the per-object path stays a regex and a length comparison.
+        for stamp in {min(last_modified), max(last_modified)}:
+            match = TIMESTAMP.fullmatch(stamp)
+            try:
+                if match is None:
+                    raise ValueError
+                year, month, day, hour, minute, second = map(int, match.groups())
+                date(year, month, day)
+                if hour > 23 or minute > 59 or second > 59:
+                    raise ValueError
+            except ValueError:
+                raise ProtocolError("unexpected <LastModified> format") from None
     common_prefixes = _scan_common_prefixes(body)
     if key_count != len(sizes) + len(common_prefixes):
         raise ProtocolError("<KeyCount> does not match the listed entries")
