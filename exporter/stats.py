@@ -4,7 +4,7 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from itertools import compress
 
-from exporter.s3.scanner import ListPage
+from exporter.s3.scanner import ListPage, ProtocolError
 
 # Upper bounds of the size buckets: empty objects, 1 KiB, 128 KiB (the smallest size the
 # infrequent access and Glacier Instant Retrieval classes bill), 1 MiB, 16 MiB, 256 MiB, 1 GiB, and
@@ -95,5 +95,8 @@ class ListingStats:
 def _epoch(date: bytes) -> int:
     if not date:
         return 0
-    moment = time.strptime(date[:19].decode(), "%Y-%m-%dT%H:%M:%S")
+    try:
+        moment = time.strptime(date[:19].decode(), "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        raise ProtocolError("unexpected <LastModified> format") from None
     return calendar.timegm(moment)

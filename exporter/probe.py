@@ -85,6 +85,9 @@ class Prober:
                 result.slow_downs += lister.slow_downs
             else:
                 result = await scan(list_range, bounds or ())
+            # An impossible <LastModified> fails the listing here, not at exposition.
+            result.stats.newest_epoch()
+            result.stats.oldest_epoch()
         except LISTING_ERRORS as error:
             self._regions.forget(listing.bucket)
             log.warning("listing failed", extra=_fields(listing, error=str(error)))
